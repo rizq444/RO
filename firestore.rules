@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each shop is keyed by the owner's uid
+    match /shops/{shopUid} {
+      allow read, write: if request.auth != null && request.auth.uid == shopUid;
+
+      match /orders/{orderId} {
+        allow read, write: if request.auth != null && request.auth.uid == shopUid;
+      }
+    }
+  }
+}

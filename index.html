@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HonesTech — Repair Orders</title>
+  <meta name="description" content="Repair order tracker with login (Firebase Auth + Firestore).">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Firebase SDKs -->
+  <script type="module">
+    // NOTE: Replace the firebaseConfig object in app.js with your project's values.
+  </script>
+</head>
+<body>
+<header class="site-header">
+  <h1>HonesTech Repair Orders</h1>
+  <nav class="nav">
+    <span id="userEmail" class="muted"></span>
+    <button id="btnSignOut" class="ghost">Sign Out</button>
+  </nav>
+</header>
+
+<main id="authView" class="auth-view">
+  <section class="card auth-card">
+    <h2>Sign in</h2>
+    <form id="signInForm">
+      <label>Email <input id="siEmail" type="email" required></label>
+      <label>Password <input id="siPassword" type="password" required minlength="6"></label>
+      <button type="submit">Sign In</button>
+    </form>
+    <div class="muted small">No account? <a href="#" id="linkToRegister">Create one</a></div>
+  </section>
+
+  <section class="card auth-card" id="registerCard" hidden>
+    <h2>Create account</h2>
+    <form id="signUpForm">
+      <label>Email <input id="suEmail" type="email" required></label>
+      <label>Password <input id="suPassword" type="password" required minlength="6"></label>
+      <label>Shop Name <input id="suShop" placeholder="HonesTech Mobile Mechanic" required></label>
+      <button type="submit">Register</button>
+    </form>
+    <div class="muted small"><a href="#" id="linkToSignIn">Back to sign in</a></div>
+  </section>
+</main>
+
+<main id="appView" class="app-view" hidden>
+  <aside class="sidebar">
+    <div class="search-row">
+      <input type="text" id="search" placeholder="Search customer, RO#, vehicle...">
+    </div>
+    <div class="filter-row">
+      <select id="statusFilter">
+        <option value="">All Statuses</option>
+        <option>Estimate</option>
+        <option>In Progress</option>
+        <option>Waiting on Parts</option>
+        <option>Completed</option>
+        <option>Paid</option>
+      </select>
+    </div>
+    <div class="toolbar">
+      <button id="btnNew">New</button>
+      <button id="btnSave">Save</button>
+      <button id="btnExportCSV">Export CSV</button>
+    </div>
+    <ul id="orderList" class="order-list"></ul>
+  </aside>
+
+  <section class="content">
+    <form id="roForm">
+      <fieldset>
+        <legend>Order Info</legend>
+        <div class="grid two">
+          <label>RO# <input id="roNumber" required></label>
+          <label>Status
+            <select id="status">
+              <option>Estimate</option>
+              <option selected>In Progress</option>
+              <option>Waiting on Parts</option>
+              <option>Completed</option>
+              <option>Paid</option>
+            </select>
+          </label>
+          <label>Opened On <input id="openedOn" type="date"></label>
+          <label>Due By <input id="dueBy" type="date"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Customer</legend>
+        <div class="grid three">
+          <label>Name <input id="custName" required></label>
+          <label>Phone <input id="custPhone"></label>
+          <label>Email <input id="custEmail" type="email"></label>
+        </div>
+        <label>Address <input id="custAddress"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Vehicle</legend>
+        <div class="grid three">
+          <label>Year <input id="vehYear" inputmode="numeric"></label>
+          <label>Make <input id="vehMake"></label>
+          <label>Model <input id="vehModel"></label>
+        </div>
+        <div class="grid three">
+          <label>VIN <input id="vehVIN"></label>
+          <label>Plate <input id="vehPlate"></label>
+          <label>Mileage <input id="vehMileage" inputmode="numeric"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Work</legend>
+        <label>Customer Complaint / Request
+          <textarea id="complaint" rows="3"></textarea>
+        </label>
+        <label>Diagnosis / Notes
+          <textarea id="diagnosis" rows="3"></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Labor</legend>
+        <div class="grid three">
+          <label>Labor Hours <input id="laborHours" type="number" step="0.1" min="0" value="0"></label>
+          <label>Labor Rate ($/hr) <input id="laborRate" type="number" step="0.01" min="0" value="120"></label>
+          <label>Labor Subtotal ($) <input id="laborSubtotal" type="number" step="0.01" min="0" value="0" readonly></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Parts</legend>
+        <div class="parts-table-wrap">
+          <table id="partsTable">
+            <thead>
+              <tr>
+                <th>Part</th>
+                <th>Qty</th>
+                <th>Unit $</th>
+                <th>Line $</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <button type="button" id="addPart">+ Add Part</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Totals</legend>
+        <div class="grid three">
+          <label>Parts Subtotal ($) <input id="partsSubtotal" type="number" step="0.01" readonly value="0"></label>
+          <label>Tax % <input id="taxRate" type="number" step="0.01" min="0" value="6.625"></label>
+          <label>Tax ($) <input id="taxAmount" type="number" step="0.01" readonly value="0"></label>
+        </div>
+        <div class="grid three">
+          <label>Discount ($) <input id="discount" type="number" step="0.01" min="0" value="0"></label>
+          <label>Fees ($) <input id="fees" type="number" step="0.01" min="0" value="0"></label>
+          <label><strong>Grand Total ($)</strong> <input id="grandTotal" type="number" step="0.01" readonly value="0"></label>
+        </div>
+        <div class="grid two">
+          <label>Payment Status
+            <select id="paymentStatus">
+              <option>Unpaid</option>
+              <option>Deposit</option>
+              <option>Paid</option>
+            </select>
+          </label>
+          <label>Payment Notes <input id="paymentNotes" placeholder="Cash, card, last 4, etc."></label>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+</main>
+
+<footer class="tiny">
+  <p>© <span id="year"></span> HonesTech Mobile Mechanic · Firebase Auth + Firestore</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
